@@ -50,5 +50,10 @@ suject_redes_neuronales/
 .DS_Store
 Thumbs.db
 
-# PDF instructions (optional - uncomment to exclude)
-# *.pdf
+# Specification PDFs and development docs (not needed in repo)
+*.pdf
+PROJECT_STATUS.txt
+TEST_RESULTS.md
+VERIFICACION_FINAL.txt
+PUSH_STEPS.md
+GITHUB_SUMMARY.md
