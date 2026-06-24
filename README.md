@@ -94,7 +94,7 @@ Con este proyecto logramos:
 
 ```bash
 # 1. Clonar repositorio
-git clone <repository-url>
+git clone https://github.com/Silvia-ux-blip/Perceptron-Multicapa---Clasificador-de-Cancer-de-Mama.git
 cd Multilayer
 
 # 2. Crear entorno virtual
@@ -102,7 +102,7 @@ python3 -m venv venv
 source venv/bin/activate  # En Windows: venv\Scripts\activate
 
 # 3. Instalar dependencias
-pip install numpy pandas scikit-learn matplotlib seaborn
+pip install -r requirements.txt
 
 # 4. Preprocesar datos
 python3 preprocesar.py
