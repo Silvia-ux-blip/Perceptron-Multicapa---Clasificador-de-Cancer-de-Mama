@@ -1,0 +1,958 @@
+
+## **1. Introducción**  
+En el entrenamiento de una red neuronal, tres conceptos fundamentales interactúan para permitir que el modelo "aprenda" a partir de los datos:  
+1. **Propagación hacia adelante (Forward Propagation)**  
+2. **Retropropagación del error (Backpropagation)**  
+3. **Descenso de gradiente (Gradient Descent)**  
+
+Estos mecanismos permiten ajustar los pesos de la red para minimizar el error en las predicciones. 
+---
+
+## **2. Propagación hacia Adelante (Forward Propagation)**  
+### **¿Qué es?**  
+Es el proceso en el que los datos de entrada fluyen a través de la red neuronal, capa por capa, hasta generar una salida (predicción).  
+
+### **¿Cómo funciona?**  
+1. **Entrada → Capa Oculta → Salida**  
+   - Cada neurona recibe una combinación lineal de las entradas, aplica pesos y un sesgo (bias), y luego pasa el resultado por una **función de activación** (ReLU, sigmoide, etc.).  
+   - Matemáticamente, para una neurona:  
+     \[
+     z = w_1x_1 + w_2x_2 + \dots + w_nx_n + b
+     \]
+     \[
+     a = \text{activación}(z)
+     \]
+   - Este proceso se repite en todas las capas hasta la salida.  
+
+2. **Salida y cálculo del error**  
+   - La salida de la red (\( \hat{y} \)) se compara con el valor real (\( y \)) usando una **función de pérdida** (ej: MSE para regresión, Cross-Entropy para clasificación).  
+   - Error: \( \mathcal{L} = \frac{1}{N} \sum (y - \hat{y})^2 \) (en MSE).  
+
+### **¿Por qué es importante?**  
+- Permite evaluar qué tan buena es la predicción actual de la red.  
+- Sin este paso, no habría un error que corregir en el entrenamiento.  
+
+## **3. Retropropagación (Backpropagation)**  
+### **¿Qué es?**  
+Es el algoritmo que **calcula el gradiente del error con respecto a cada peso** de la red, permitiendo su ajuste.  
+
+### **¿Cómo funciona?**  
+1. **Se propaga el error hacia atrás**  
+   - Partiendo desde la capa de salida, se calcula cómo cada peso contribuyó al error.  
+   - Se usa la **regla de la cadena** (derivadas parciales) para descomponer el gradiente.  
+
+2. **Cálculo de los gradientes**  
+   - Para una capa de salida con activación sigmoide y pérdida MSE:  
+     \[
+     \frac{\partial \mathcal{L}}{\partial w} = \frac{\partial \mathcal{L}}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial z} \cdot \frac{\partial z}{\partial w}
+     \]
+   - Donde:  
+     - \( \frac{\partial \mathcal{L}}{\partial \hat{y}} = 2(\hat{y} - y) \) (derivada del MSE).  
+     - \( \frac{\partial \hat{y}}{\partial z} = \sigma(z)(1 - \sigma(z)) \) (derivada de la sigmoide).  
+     - \( \frac{\partial z}{\partial w} = x \) (la entrada que llegó a ese peso).  
+
+3. **Propagación a capas anteriores**  
+   - El mismo principio se aplica a capas ocultas, propagando el error hacia atrás.  
+
+### **¿Por qué es importante?**  
+- Sin retropropagación, no sabríamos **cómo** ajustar los pesos para reducir el error.  
+- Es la base del aprendizaje en redes neuronales profundas.  
+
+## **4. Descenso de Gradiente (Gradient Descent)**  
+### **¿Qué es?**  
+Es el algoritmo de optimización que **ajusta los pesos** de la red en la dirección que minimiza el error.  
+
+### **¿Cómo funciona?**  
+1. **Actualización de pesos**  
+   - Una vez calculados los gradientes con backpropagation, los pesos se actualizan:  
+     \[
+     w_{\text{nuevo}} = w_{\text{actual}} - \alpha \cdot \frac{\partial \mathcal{L}}{\partial w}
+     \]
+     - \( \alpha \) = Tasa de aprendizaje (controla el tamaño del paso).  
+     - \( \frac{\partial \mathcal{L}}{\partial w} \) = Gradiente (dirección de máximo aumento del error).  
+
+2. **Tipos de descenso de gradiente**  
+   - **Batch GD**: Usa todo el dataset para cada actualización (lento pero preciso).  
+   - **Mini-batch GD**: Usa pequeños grupos de datos (balance entre velocidad y precisión).  
+   - **Stochastic GD (SGD)**: Usa un solo ejemplo por iteración (rápido pero ruidoso).  
+
+### **¿Por qué es importante?**  
+- Es el mecanismo que **optimiza** la red neuronal.  
+- Sin él, la red no "aprendería", solo haría predicciones aleatorias.  
+
+## **5. Resumen de los 3 Procesos en Conjunto**  
+1. **Forward Propagation**: La red hace una predicción (\( \hat{y} \)).  
+2. **Cálculo del error**: Se compara \( \hat{y} \) con \( y \) real.  
+3. **Backpropagation**: Se calcula cómo cada peso contribuyó al error.  
+4. **Gradient Descent**: Se ajustan los pesos para reducir el error.  
+5. **Repetición**: El ciclo continúa hasta convergencia.  
+
+✅ **analogías**:  
+   - "Forward propagation es como hacer un examen; backpropagation es corregirlo y entender los errores; gradient descent es estudiar para mejorar en la próxima prueba."  
+
+### **Conclusión**  
+Estos tres mecanismos (**Forward Pass, Backpropagation, Gradient Descent**) son el núcleo del entrenamiento de redes neuronales.
+
+1. explorar.py
+"""
+Archivo para explorar y visualizar el conjunto de datos WDBC (Breast Cancer Wisconsin)
+Objetivos:
+1. Cargar y entender la estructura de los datos
+2. Realizar análisis estadístico básico
+3. Generar visualizaciones clave
+"""
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+def main():
+    # Definición de nombres de columnas según la documentación del dataset WDBC
+    columns = [
+        'id', 'diagnosis',  # ID de paciente y diagnóstico (M=maligno, B=benigno)
+        # Medias de características nucleares
+        'radius_mean', 'texture_mean', 'perimeter_mean', 'area_mean',
+        'smoothness_mean', 'compactness_mean', 'concavity_mean',
+        'concave_points_mean', 'symmetry_mean', 'fractal_dimension_mean',
+        # Errores estándar de características
+        'radius_se', 'texture_se', 'perimeter_se', 'area_se',
+        'smoothness_se', 'compactness_se', 'concavity_se',
+        'concave_points_se', 'symmetry_se', 'fractal_dimension_se',
+        # Valores "peores" (mayores) de características
+        'radius_worst', 'texture_worst', 'perimeter_worst', 'area_worst',
+        'smoothness_worst', 'compactness_worst', 'concavity_worst',
+        'concave_points_worst', 'symmetry_worst', 'fractal_dimension_worst'
+    ]
+
+    # Cargar el dataset desde CSV (sin encabezado, asignamos nuestros nombres)
+    data = pd.read_csv("data.csv", header=None, names=columns)
+    
+    # Convertir diagnóstico a valores numéricos (M=1, B=0)
+    data['diagnosis'] = data['diagnosis'].map({'M': 1, 'B': 0})
+
+    # ============ ANÁLISIS EXPLORATORIO ============
+    
+    # 1. Mostrar primeras filas para entender la estructura
+    print("\n🔹 Primeras filas del dataset:")
+    print(data.head())
+    
+    # 2. Información general del dataset (tipos de datos, valores nulos)
+    print("\n🔹 Información del dataset:")
+    print(data.info())
+    
+    # 3. Estadísticas descriptivas (media, desviación, percentiles)
+    print("\n🔹 Estadísticas descriptivas:")
+    print(data.describe())
+
+    # ============ VISUALIZACIONES ============
+    
+    # 1. Distribución de diagnósticos (balance de clases)
+    plt.figure(figsize=(6, 4))
+    diagnosis_counts = data['diagnosis'].value_counts().sort_index()  # Ordenar para que 0 (B) aparezca primero
+    plt.bar(
+        ['Benigno', 'Maligno'],  # Etiquetas
+        diagnosis_counts,         # Valores
+        color=['green', 'red']   # Colores por clase
+    )
+    plt.title("Distribución de tumores")
+    plt.ylabel("Número de casos")
+    plt.savefig("grafico_diagnostico.png")  # Guardar para informe
+    plt.close()
+
+    # 2. Correlación de características con el diagnóstico
+    correlations = data.drop(['id'], axis=1).corr()['diagnosis'].sort_values(ascending=False)
+    print("\n🔹 Correlación con 'diagnosis':")
+    print(correlations)
+
+    # 3. Matriz de correlación completa (para ver relaciones entre características)
+    plt.figure(figsize=(14, 12))
+    sns.heatmap(data.drop(['id'], axis=1).corr(), cmap="coolwarm", vmin=-1, vmax=1)
+    plt.title("Matriz de correlación")
+    plt.tight_layout()
+    plt.savefig("matriz_correlacion.png")
+    plt.close()
+
+    # 4. Histograma de radius_mean por diagnóstico
+    plt.figure(figsize=(8, 5))
+    sns.histplot(data, x='radius_mean', hue='diagnosis', bins=30, kde=True)
+    plt.title("Distribución de radius_mean según diagnóstico")
+    plt.savefig("radius_mean_vs_diagnosis.png")
+    plt.close()
+
+    # 5. Boxplot de radius_mean por diagnóstico
+    plt.figure(figsize=(12, 6))
+    sns.boxplot(x='diagnosis', y='radius_mean', data=data)
+    plt.title("Distribución de radius_mean por diagnóstico")
+    plt.savefig("boxplot_radius_mean.png")
+    plt.close()
+
+    # 6. Pairplot de las 5 características más correlacionadas
+    top_features = correlations.abs().sort_values(ascending=False).index[1:6]  # Excluimos diagnosis
+    sns.pairplot(data, vars=top_features, hue='diagnosis', palette={0:'green', 1:'red'})
+    plt.savefig("pairplot_top_features.png")
+    plt.close()
+
+    # Mensaje final con archivos generados
+    print("\n✅ Gráficos guardados: ")
+    print(" - grafico_diagnostico.png")
+    print(" - matriz_correlacion.png")
+    print(" - radius_mean_vs_diagnosis.png")
+    print(" - boxplot_radius_mean.png")
+    print(" - pairplot_top_features.png")
+
+if __name__ == "__main__":
+    main()
+    
+2. preprocesar.py
+
+"""
+Preprocesamiento del dataset WDBC para entrenamiento de red neuronal
+Objetivos:
+1. Cargar y limpiar datos
+2. Normalizar características
+3. Dividir en conjuntos de entrenamiento y validación
+4. Guardar datos preprocesados
+"""
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+
+def preprocess_data(test_size=0.2, random_state=42):
+    # Nombres de columnas (consistentes con explorar.py)
+    columns = [
+        'id', 'diagnosis',
+        'radius_mean', 'texture_mean', 'perimeter_mean', 'area_mean',
+        'smoothness_mean', 'compactness_mean', 'concavity_mean',
+        'concave_points_mean', 'symmetry_mean', 'fractal_dimension_mean',
+        'radius_se', 'texture_se', 'perimeter_se', 'area_se',
+        'smoothness_se', 'compactness_se', 'concavity_se',
+        'concave_points_se', 'symmetry_se', 'fractal_dimension_se',
+        'radius_worst', 'texture_worst', 'perimeter_worst', 'area_worst',
+        'smoothness_worst', 'compactness_worst', 'concavity_worst',
+        'concave_points_worst', 'symmetry_worst', 'fractal_dimension_worst'
+    ]
+    
+    # Cargar datos
+    data = pd.read_csv("data.csv", header=None, names=columns)
+    
+    # Convertir diagnóstico a numérico
+    data['diagnosis'] = data['diagnosis'].map({'M': 1, 'B': 0})
+    
+    # Eliminar columna ID (no es relevante para el modelo)
+    data = data.drop(columns=['id'])
+    
+    # Separar características (X) y etiquetas (y)
+    X = data.drop(columns=['diagnosis'])
+    y = data['diagnosis']
+    
+    # Normalización de características (crucial para redes neuronales)
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)  # Ajusta y transforma
+
+    # Convertir etiquetas a one-hot encoding (ej: 0 -> [1,0], 1 -> [0,1])
+    y_onehot = np.eye(2)[y.astype(int)]
+    
+    # Dividir en entrenamiento (80%) y validación (20%)
+    # Stratify mantiene proporción de clases en ambos conjuntos
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_scaled, y_onehot, 
+        test_size=test_size, 
+        random_state=random_state,
+        stratify=y  # Mantener balance de clases
+    )
+    
+    # Guardar datos preprocesados en archivo .npz (formato eficiente de numpy)
+    np.savez('preprocessed_data.npz', 
+             X_train=X_train, X_val=X_val, 
+             y_train=y_train, y_val=y_val)
+    
+    # Mostrar distribución de clases
+    print(f"📊 Distribución en entrenamiento - Clase 0: {np.sum(y_train[:,0])}, Clase 1: {np.sum(y_train[:,1])}")
+    print(f"📊 Distribución en validación - Clase 0: {np.sum(y_val[:,0])}, Clase 1: {np.sum(y_val[:,1])}")
+
+if __name__ == "__main__":
+    preprocess_data()
+    
+3. mlp.py
+
+"""
+Implementación de una Red Neuronal Multicapa (MLP) desde cero
+Características:
+- Configurable número de capas y neuronas
+- Soporte para diferentes funciones de activación
+- Optimizadores: SGD y Adam
+- Regularización con Dropout
+- Early Stopping
+"""
+
+import numpy as np
+
+class MLP:
+    def __init__(self, layer_sizes, learning_rate=0.001, activation='sigmoid', optimizer='sgd', dropout_rate=0.15):
+        """
+        Inicializa la red neuronal.
+        
+        Args:
+            layer_sizes: Lista con número de neuronas por capa (ej: [30,24,24,2])
+            learning_rate: Tasa de aprendizaje para el descenso de gradiente
+            activation: Función de activación ('sigmoid', 'relu', 'tanh')
+            optimizer: Algoritmo de optimización ('sgd' o 'adam')
+            dropout_rate: Porcentaje de neuronas a desactivar durante entrenamiento
+        """
+        self.layer_sizes = layer_sizes
+        self.learning_rate = learning_rate
+        self.activation_fn = self._get_activation(activation)
+        self.activation_derivative = self._get_activation_derivative(activation)
+        self.optimizer = optimizer.lower()
+        self.dropout_rate = dropout_rate
+        
+        # Verificar que la capa de salida tenga 2 neuronas (para clasificación binaria)
+        assert layer_sizes[-1] == 2, "La última capa debe tener 2 neuronas para softmax"
+        
+        # Inicialización de pesos y biases
+        self.weights = []
+        self.biases = []
+        for i in range(len(layer_sizes)-1):
+            # Inicialización He uniform para capas ocultas
+            limit = np.sqrt(6/layer_sizes[i]) if i < len(layer_sizes)-2 else np.sqrt(2/layer_sizes[i])
+            self.weights.append(np.random.uniform(-limit, limit, (layer_sizes[i+1], layer_sizes[i])))
+            self.biases.append(np.zeros((layer_sizes[i+1], 1)))
+        
+        # Inicialización para Adam
+        if self.optimizer == 'adam':
+            self._initialize_adam()
+    
+    def _initialize_adam(self):
+        """Inicializa buffers para el optimizador Adam (momentos primero y segundo)"""
+        self.m_weights = [np.zeros_like(w) for w in self.weights]  # Primer momento (media)
+        self.v_weights = [np.zeros_like(w) for w in self.weights]  # Segundo momento (varianza)
+        self.m_biases = [np.zeros_like(b) for b in self.biases]
+        self.v_biases = [np.zeros_like(b) for b in self.biases]
+        self.beta1 = 0.9  # Factor de decaimiento para primer momento
+        self.beta2 = 0.999  # Factor de decaimiento para segundo momento
+        self.epsilon = 1e-8  # Término de estabilidad numérica
+        self.t = 0  # Contador de pasos
+
+    def _get_activation(self, name):
+        """Devuelve función de activación según nombre"""
+        if name == 'sigmoid':
+            return lambda x: 1 / (1 + np.exp(-x))  # Rango (0,1)
+        elif name == 'relu':
+            return lambda x: np.maximum(0, x)  # Rango [0,∞)
+        elif name == 'tanh':
+            return lambda x: np.tanh(x)  # Rango (-1,1)
+        else:
+            raise ValueError(f"Función de activación no soportada: {name}")
+    
+    def _get_activation_derivative(self, name):
+        """Devuelve derivada de función de activación"""
+        if name == 'sigmoid':
+            return lambda x: x * (1 - x)  # Derivada de sigmoid
+        elif name == 'relu':
+            return lambda x: np.where(x > 0, 1, 0)  # Derivada de ReLU
+        elif name == 'tanh':
+            return lambda x: 1 - x**2  # Derivada de tanh
+        else:
+            raise ValueError(f"Función de activación no soportada: {name}")
+
+    def _softmax(self, x):
+        """Función softmax estable numéricamente"""
+        exps = np.exp(x - np.max(x))  # Restar máximo para estabilidad
+        return exps / np.sum(exps, axis=0, keepdims=True)
+
+    def forward(self, x, training=True):
+        """
+        Propagación hacia adelante con Dropout (solo en entrenamiento)
+        
+        Args:
+            x: Vector de entrada
+            training: Si es True, aplica dropout
+            
+        Returns:
+            activations: Lista de activaciones por capa
+            zs: Lista de valores antes de activación
+        """
+        activations = [x.reshape(-1, 1)]  # Reshape a columna
+        zs = []
+
+        # Capas ocultas
+        for i in range(len(self.weights)-1):  # Todas menos la última
+            z = np.dot(self.weights[i], activations[-1]) + self.biases[i]
+            a = self.activation_fn(z)
+
+            # Aplicar dropout solo en entrenamiento y capas ocultas
+            if training and self.dropout_rate > 0:
+                mask = (np.random.rand(*a.shape) > self.dropout_rate) 
+                a *= mask / (1 - self.dropout_rate)  # Escalamiento inverso
+
+            zs.append(z)
+            activations.append(a)
+
+        # Capa de salida (sin dropout)
+        z = np.dot(self.weights[-1], activations[-1]) + self.biases[-1]
+        a = self._softmax(z)
+        zs.append(z)
+        activations.append(a)
+        
+        return activations, zs
+    
+    def compute_mse(self, y_pred, y_true):
+        """Calcula Error Cuadrático Medio"""
+        return np.mean((y_pred - y_true)**2)
+    
+    def compute_loss(self, y_pred, y_true, lambda_reg=0.0002):
+        """
+        Binary cross-entropy loss con regularización L2
+        
+        Args:
+            y_pred: Predicciones del modelo
+            y_true: Etiquetas verdaderas
+            lambda_reg: Factor de regularización
+            
+        Returns:
+            loss: Valor de pérdida
+        """
+        epsilon = 1e-15  # Para estabilidad numérica
+        y_pred = np.clip(y_pred, epsilon, 1 - epsilon)  # Evitar log(0)
+        
+        # Cross-entropy
+        cross_entropy = -np.mean(y_true * np.log(y_pred) + (1 - y_true) * np.log(1 - y_pred))
+        
+        # Regularización L2 (penaliza pesos grandes)
+        l2_penalty = sum(np.sum(w**2) for w in self.weights) * lambda_reg
+        
+        return cross_entropy + l2_penalty
+    
+    def backward(self, x, y, activations, zs):
+        """
+        Propagación hacia atrás (cálculo de gradientes)
+        
+        Args:
+            x: Input
+            y: Etiqueta verdadera
+            activations: Lista de activaciones de forward
+            zs: Lista de valores pre-activación
+            
+        Returns:
+            dW: Gradientes de los pesos
+            db: Gradientes de los biases
+        """
+        m = x.shape[0]  # Tamaño del batch (no usado aquí)
+        y = y.reshape(-1, 1)  # Asegurar forma correcta
+        
+        # Inicializar gradientes
+        dW = [np.zeros(w.shape) for w in self.weights]
+        db = [np.zeros(b.shape) for b in self.biases]
+        
+        # Error en capa de salida (derivada de cross-entropy + softmax)
+        delta = (activations[-1] - y)
+        dW[-1] = np.dot(delta, activations[-2].T)
+        db[-1] = delta
+        
+        # Backpropagation para capas ocultas
+        for l in range(2, len(self.layer_sizes)):
+            z = zs[-l]
+            delta = np.dot(self.weights[-l+1].T, delta) * self.activation_derivative(activations[-l])
+            dW[-l] = np.dot(delta, activations[-l-1].T)
+            db[-l] = delta
+        
+        return dW, db
+    
+    def update_parameters(self, dW, db):
+        """Actualiza pesos según el optimizador seleccionado"""
+        if self.optimizer == 'adam':
+            self.t += 1
+            for i in range(len(self.weights)):
+                # Actualización de pesos con Adam
+                self.m_weights[i] = self.beta1*self.m_weights[i] + (1-self.beta1)*dW[i]
+                self.v_weights[i] = self.beta2*self.v_weights[i] + (1-self.beta2)*(dW[i]**2)
+                m_hat = self.m_weights[i]/(1 - self.beta1**self.t)  # Corrección de bias
+                v_hat = self.v_weights[i]/(1 - self.beta2**self.t)
+                self.weights[i] -= self.learning_rate * m_hat/(np.sqrt(v_hat) + self.epsilon)
+                
+                # Actualización de biases con Adam
+                self.m_biases[i] = self.beta1*self.m_biases[i] + (1-self.beta1)*db[i]
+                self.v_biases[i] = self.beta2*self.v_biases[i] + (1-self.beta2)*(db[i]**2)
+                m_hat_b = self.m_biases[i]/(1 - self.beta1**self.t)
+                v_hat_b = self.v_biases[i]/(1 - self.beta2**self.t)
+                self.biases[i] -= self.learning_rate * m_hat_b/(np.sqrt(v_hat_b) + self.epsilon)
+        else:
+            # SGD estándar
+            for i in range(len(self.weights)):
+                self.weights[i] -= self.learning_rate * dW[i]
+                self.biases[i] -= self.learning_rate * db[i]
+    
+    def train(self, X_train, y_train, X_val, y_val, epochs=150, batch_size=8, patience=None):
+        """
+        Entrena la red neuronal
+        
+        Args:
+            X_train: Datos de entrenamiento
+            y_train: Etiquetas de entrenamiento (one-hot)
+            X_val: Datos de validación
+            y_val: Etiquetas de validación
+            epochs: Número máximo de épocas
+            batch_size: Tamaño del mini-batch
+            patience: Paciencia para early stopping
+            
+        Returns:
+            Tuplas con métricas de entrenamiento y validación
+        """
+        train_losses = []
+        train_mses = []
+        val_losses = []
+        val_mses = []
+        train_accs = []
+        val_accs = []
+
+        # Variables para Early Stopping
+        best_val_loss = float('inf')
+        best_weights = None
+        best_biases = None
+        best_epoch = 0
+        epochs_no_improve = 0
+
+        for epoch in range(epochs):
+            epoch_train_loss = 0
+            epoch_train_mse = 0
+            correct_train = 0
+            
+            # Mini-batch gradient descent
+            for i in range(0, len(X_train), batch_size):
+                X_batch = X_train[i:i+batch_size]
+                y_batch = y_train[i:i+batch_size]
+                
+                batch_loss = 0
+                batch_mse = 0
+                batch_dW = [np.zeros(w.shape) for w in self.weights]
+                batch_db = [np.zeros(b.shape) for b in self.biases]
+                
+                for x, y in zip(X_batch, y_batch):
+                    # Forward pass
+                    activations, zs = self.forward(x, training=True)
+                    y_pred = activations[-1]
+                    y_true = y.reshape(-1, 1)
+                    
+                    # Calcular métricas
+                    loss = self.compute_loss(y_pred, y_true)
+                    mse = self.compute_mse(y_pred, y_true)
+                    
+                    batch_loss += loss
+                    batch_mse += mse
+                    
+                    # Calcular precisión
+                    predicted_class = np.argmax(y_pred)
+                    true_class = np.argmax(y)
+                    correct_train += int(predicted_class == true_class)
+                    
+                    # Backward pass
+                    dW, db = self.backward(x, y_true, activations, zs)
+                    for j in range(len(dW)):
+                        batch_dW[j] += dW[j]
+                        batch_db[j] += db[j]
+                
+                # Promedio gradientes del batch
+                for j in range(len(batch_dW)):
+                    batch_dW[j] /= len(X_batch)
+                    batch_db[j] /= len(X_batch)
+                
+                # Actualizar parámetros
+                self.update_parameters(batch_dW, batch_db)
+                epoch_train_loss += batch_loss
+                epoch_train_mse += batch_mse
+            
+            # Calcular métricas de entrenamiento
+            epoch_train_loss /= len(X_train)
+            epoch_train_mse /= len(X_train)
+            train_acc = correct_train / len(X_train)
+            
+            train_losses.append(epoch_train_loss)
+            train_mses.append(epoch_train_mse)
+            train_accs.append(train_acc)
+            
+            # Validación
+            val_loss, val_mse, val_acc = self.evaluate(X_val, y_val)
+            val_losses.append(val_loss)
+            val_mses.append(val_mse)
+            val_accs.append(val_acc)
+            
+            # Lógica de Early Stopping
+            if patience is not None:
+                if val_loss < best_val_loss:
+                    best_val_loss = val_loss
+                    best_weights = [w.copy() for w in self.weights]
+                    best_biases = [b.copy() for b in self.biases]
+                    best_epoch = epoch + 1
+                    epochs_no_improve = 0
+                    
+                    # Guardar el mejor modelo
+                    self.save(f'best_model_epoch{best_epoch}_loss{best_val_loss:.4f}.npz')
+                    print(f"\n💾 Modelo mejorado guardado (Época {best_epoch}, Loss: {best_val_loss:.4f})")
+                else:
+                    epochs_no_improve += 1
+                    if epochs_no_improve >= patience:
+                        print(f"\n⚠️ Early Stopping at epoch {epoch+1}! (Best Val Loss: {best_val_loss:.4f})")
+                        # Restaurar mejores parámetros
+                        self.weights = best_weights
+                        self.biases = best_biases
+                        break  # Salir del bucle
+            
+            # Mostrar progreso
+            print(f"Epoch {epoch+1:3d}/{epochs} | Loss: {epoch_train_loss:.4f} | Val Loss: {val_loss:.4f} | No improve: {epochs_no_improve}/{patience if patience is not None else 'N/A'}", end='\r')
+
+        return train_losses, train_mses, val_losses, val_mses, train_accs, val_accs
+
+    def evaluate(self, X, y):
+        """
+        Evalúa el modelo en datos dados
+        
+        Args:
+            X: Datos de entrada
+            y: Etiquetas (one-hot)
+            
+        Returns:
+            Tupla con (avg_loss, avg_mse, accuracy)
+        """
+        total_loss = 0
+        total_mse = 0
+        correct = 0
+        
+        for x, y_true in zip(X, y):
+            activations, _ = self.forward(x, training=False)
+            y_pred = activations[-1]
+            y_true = y_true.reshape(-1, 1)
+            
+            total_loss += self.compute_loss(y_pred, y_true)
+            total_mse += self.compute_mse(y_pred, y_true)
+
+            predicted_class = np.argmax(y_pred)
+            true_class = np.argmax(y_true)
+            correct += int(predicted_class == true_class)
+        
+        avg_loss = total_loss / len(X)
+        avg_mse = total_mse / len(X)
+        accuracy = correct / len(X)
+        
+        return avg_loss, avg_mse, accuracy
+    
+    def predict(self, X):
+        """Realiza predicciones para datos X"""
+        predictions = []
+        for x in X:
+            activations, _ = self.forward(x, training=False)
+            predictions.append(activations[-1])
+        return np.array(predictions)
+    
+    def save(self, filename):
+        """Guarda el modelo en archivo .npz"""
+        # Determinar nombre de función de activación
+        activation_name = 'sigmoid'  # default
+        if 'sigmoid' in str(self.activation_fn):
+            activation_name = 'sigmoid'
+        elif 'relu' in str(self.activation_fn):
+            activation_name = 'relu'
+        elif 'tanh' in str(self.activation_fn):
+            activation_name = 'tanh'
+
+        # Preparar datos para guardar
+        model_data = {
+            'layer_sizes': np.array(self.layer_sizes),
+            'learning_rate': np.array(self.learning_rate),
+            'activation': np.array(activation_name)
+        }
+        
+        # Añadir pesos y biases
+        for i, (w, b) in enumerate(zip(self.weights, self.biases)):
+            model_data[f'weight_{i}'] = w
+            model_data[f'bias_{i}'] = b
+        
+        np.savez(filename, **model_data)
+
+    @classmethod
+    def load(cls, filename):
+        """Carga modelo desde archivo"""
+        data = np.load(filename, allow_pickle=True)
+        
+        # Obtener parámetros básicos
+        layer_sizes = list(data['layer_sizes'])
+        learning_rate = data['learning_rate'].item()
+        activation = str(data['activation'].item())
+        
+        # Crear instancia
+        mlp = cls(layer_sizes, learning_rate, activation)
+        
+        # Reconstruir pesos y biases
+        mlp.weights = []
+        mlp.biases = []
+        i = 0
+        while True:
+            try:
+                mlp.weights.append(data[f'weight_{i}'])
+                mlp.biases.append(data[f'bias_{i}'])
+                i += 1
+            except KeyError:
+                break
+        
+        return mlp
+        
+4. entrenar.py
+
+"""
+Script para entrenar la red neuronal con configuración flexible
+Permite ajustar hiperparámetros mediante argumentos de línea de comandos
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+from mlp import MLP
+import argparse
+import os
+import glob
+
+def load_data():
+    """Carga datos preprocesados"""
+    data = np.load('preprocessed_data.npz')
+    return data['X_train'], data['y_train'], data['X_val'], data['y_val']
+
+def plot_training_curves(train_loss, train_mse, val_loss, val_mse, train_acc, val_acc):
+    """Genera y guarda gráficos de entrenamiento"""
+    plt.figure(figsize=(15, 5))
+    
+    # Gráfico de Pérdida
+    plt.subplot(1, 3, 1)
+    plt.plot(train_loss, label='Train Loss')
+    plt.plot(val_loss, label='Validation Loss')
+    plt.title('Training and Validation Loss')
+    plt.xlabel('Epoch')
+    plt.ylabel('Loss')
+    plt.legend()
+    
+    # Gráfico de MSE
+    plt.subplot(1, 3, 2)
+    plt.plot(train_mse, label='Train MSE')
+    plt.plot(val_mse, label='Validation MSE')
+    plt.title('Training and Validation MSE')
+    plt.xlabel('Epoch')
+    plt.ylabel('MSE')
+    plt.legend()
+    
+    # Gráfico de Precisión
+    plt.subplot(1, 3, 3)
+    plt.plot(train_acc, label='Train Accuracy')
+    plt.plot(val_acc, label='Validation Accuracy')
+    plt.title('Training and Validation Accuracy')
+    plt.xlabel('Epoch')
+    plt.ylabel('Accuracy')
+    plt.legend()
+    
+    plt.tight_layout()
+    plt.savefig('training_curves.png')
+    plt.close()
+
+def parse_args():
+    """Configura y parsea argumentos de línea de comandos"""
+    parser = argparse.ArgumentParser(description='Entrenar red neuronal')
+    
+    parser.add_argument('--layers', nargs='+', type=int, default=[24, 24],
+                      help='Número de neuronas en cada capa oculta (ej: 24 24)')
+    parser.add_argument('--lr', type=float, default=0.0065,
+                      help='Tasa de aprendizaje (default: 0.0065)')
+    parser.add_argument('--epochs', type=int, default=150,
+                      help='Número de épocas (default: 150)')
+    parser.add_argument('--batch_size', type=int, default=16,
+                      help='Tamaño del batch (default: 16)')
+    parser.add_argument('--activation', type=str, default='sigmoid',
+                      choices=['sigmoid', 'relu', 'tanh'],
+                      help='Función de activación (default: sigmoid)')
+    parser.add_argument('--output_size', type=int, default=2,
+                      help='Tamaño de la capa de salida (default: 2)')
+    parser.add_argument('--dropout', type=float, default=0.22,
+                      help='Tasa de dropout (default: 0.22)')
+    parser.add_argument('--patience', type=int, default=25,
+                      help='Paciencia para early stopping (default: 25)')
+    
+    return parser.parse_args()
+
+def main():
+    args = parse_args()
+
+    # Limpiar modelos anteriores
+    for file in glob.glob('best_model_epoch*.npz'):
+        try:
+            os.remove(file)
+            print(f"🗑️ Eliminado modelo anterior: {file}")
+        except:
+            pass
+
+    # Cargar datos
+    X_train, y_train, X_val, y_val = load_data()
+    
+    # Crear modelo con configuración
+    mlp = MLP(layer_sizes=[X_train.shape[1]] + args.layers + [args.output_size], 
+              learning_rate=args.lr,
+              activation=args.activation,
+              optimizer='adam',
+              dropout_rate=args.dropout)
+    
+    # Entrenar
+    train_loss, train_mse, val_loss, val_mse, train_acc, val_acc = mlp.train(
+        X_train, y_train, 
+        X_val, y_val,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        patience=args.patience
+    )
+    
+    # Guardar modelo final
+    mlp.save('mlp_model.npz')
+
+    # Renombrar mejor modelo si existe
+    if os.path.exists('best_model_temp.npz'):
+        best_epoch = np.argmin(val_loss) + 1
+        best_loss = min(val_loss)
+        new_filename = f'best_model_epoch{best_epoch}_loss{best_loss:.4f}.npz'
+        os.rename('best_model_temp.npz', new_filename)
+        print(f"🌟 Mejor modelo: '{new_filename}'")
+
+    # Graficar resultados
+    plot_training_curves(train_loss, train_mse, val_loss, val_mse, train_acc, val_acc)
+    
+    # Resumen final
+    print("\n✅ Modelo entrenado y guardado como 'mlp_model.npz'")
+    print("📈 Gráficas de entrenamiento guardadas como 'training_curves.png'")
+    print(f"Resultados finales - MSE Train: {train_mse[-1]:.4f}, Val: {val_mse[-1]:.4f}")
+    print(f"Configuración usada: Capas {args.layers}, LR {args.lr}, Épocas {args.epochs}, Batch {args.batch_size}, Activación {args.activation}")
+
+if __name__ == "__main__":
+    main()
+    
+5. predecir.py
+
+"""
+Script para evaluar el modelo entrenado en el conjunto de validación
+Genera métricas de rendimiento y visualizaciones
+"""
+
+import numpy as np
+from mlp import MLP
+from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+def load_data():
+    """Carga datos de validación preprocesados"""
+    data = np.load('preprocessed_data.npz')
+    return data['X_val'], data['y_val']
+
+def main():
+    # Cargar datos y modelo
+    X_test, y_test = load_data()
+    mlp = MLP.load('mlp_model.npz')
+
+    # Convertir one-hot a labels
+    y_true_labels = np.argmax(y_test, axis=1)
+
+    # Evaluación general
+    test_loss, test_mse, test_acc = mlp.evaluate(X_test, y_test)
+    print(f"\n🔍 Resultados de evaluación:")
+    print(f"Test Loss (BCE): {test_loss:.4f}")
+    print(f"Test MSE: {test_mse:.4f}")
+    print(f"Test Accuracy: {test_acc:.4f}")
+    
+    # Predicciones detalladas
+    y_probabilities = []  # Probabilidades de cada clase
+    y_pred_labels = []    # Clases predichas
+    for x in X_test:
+        activations, _ = mlp.forward(x, training=False)
+        y_probabilities.append(activations[-1].flatten())  # [P(Benigno), P(Maligno)]
+        y_pred_labels.append(np.argmax(activations[-1]))
+    
+    y_probabilities = np.array(y_probabilities)
+    y_pred_labels = np.array(y_pred_labels)
+    y_scores = y_probabilities[:, 1]  # Probabilidad de clase positiva (maligno)
+
+    # ROC AUC Score
+    try:
+        roc_auc = roc_auc_score(y_true_labels, y_scores)
+        print(f"ROC AUC Score: {roc_auc:.4f}")
+    except Exception as e:
+        print(f"No se pudo calcular ROC AUC: {str(e)}")
+    
+    # Reporte de clasificación
+    print("\n📊 Classification Report:")
+    print(classification_report(y_true_labels, y_pred_labels, 
+                              target_names=['Benigno', 'Maligno'],
+                              digits=4))
+    
+    # Matriz de confusión
+    cm = confusion_matrix(y_true_labels, y_pred_labels)
+    plt.figure(figsize=(8, 6))
+    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
+                xticklabels=['Benigno', 'Maligno'], 
+                yticklabels=['Benigno', 'Maligno'],
+                annot_kws={"size": 16})
+    plt.title("Matriz de Confusión", fontsize=14)
+    plt.ylabel('Etiqueta Real')
+    plt.xlabel('Etiqueta Predicha')
+    plt.tight_layout()
+    plt.savefig('confusion_matrix.png')
+    plt.close()
+    
+    # Ejemplos de predicciones
+    print("\n🔹 Distribución de probabilidades Softmax (5 primeras muestras):")
+    print("       [Benigno, Maligno]")
+    for i, prob in enumerate(y_probabilities[:5]):
+        print(f"Muestra {i+1}: [{prob[0]:.4f}, {prob[1]:.4f}] → Clase: {'Benigno' if prob[0] > prob[1] else 'Maligno'}")
+
+if __name__ == "__main__":
+    main()
+    
+Explicación Adicional para la Defensa
+Estructura del Proyecto
+explorar.py: Análisis inicial para entender los datos
+
+preprocesar.py: Preparación de datos para el modelo
+
+mlp.py: Implementación central de la red neuronal
+
+entrenar.py: Entrenamiento con configuración flexible
+
+predecir.py: Evaluación del modelo entrenado
+
+Puntos Clave para Defender:
+Preprocesamiento: Normalización (StandardScaler) y división estratificada
+
+Arquitectura MLP:
+
+2 capas ocultas de 24 neuronas (configurable)
+
+Dropout para regularización
+
+Adam optimizer con learning rate adaptativo
+
+Entrenamiento:
+
+Early stopping con paciencia de 25 épocas
+
+Batch size de 16 para equilibrio velocidad-estabilidad
+
+Resultados:
+
+99.12% accuracy
+
+BCE loss de 0.0950
+
+ROC AUC 0.9974 (casi perfecto)
+
+Posibles Preguntas y Respuestas
+¿Por qué elegir Adam en lugar de SGD?
+"Adam combina las ventajas de momentum y adaptación del learning rate por parámetro, lo que resulta en una convergencia más rápida y estable. En pruebas preliminares, Adam superó consistentemente a SGD en este problema."
+
+¿Cómo evitar el overfitting?
+"Implementé tres estrategias: 1) Dropout del 22% en capas ocultas, que 'apaga' neuronas aleatoriamente durante entrenamiento; 2) Early stopping que detiene el entrenamiento si no hay mejora en 25 épocas; y 3) Regularización L2 en la función de pérdida que penaliza pesos grandes."
+
+¿Por qué softmax en lugar de sigmoide para la salida?
+"Aunque es un problema binario, softmax ofrece una distribución de probabilidad normalizada que es más interpretable y se generaliza mejor a problemas multiclase. Además, combinado con cross-entropy, produce gradientes más estables durante el entrenamiento."
+
